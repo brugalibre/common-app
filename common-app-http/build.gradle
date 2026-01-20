@@ -6,7 +6,7 @@ plugins {
 apply from: '../test.gradle'
 apply from: '../common-app.gradle'
 
-version '2.0.1-SNAPSHOT'
+version '2.1.0-SNAPSHOT'
 
 repositories {
     mavenCentral()
@@ -14,8 +14,11 @@ repositories {
 
 dependencies {
 
-    api 'com.squareup.okhttp3:okhttp:4.12.0'
-    api group: 'com.fasterxml.jackson.core', name: 'jackson-databind', version: '2.16.0'
+    compileOnly 'org.slf4j:slf4j-api:2.0.17'
 
-    testImplementation group: 'com.brugalibre', name: 'common-app-test', version: '1.0.0-SNAPSHOT'
+    //api 'com.squareup.okhttp3:okhttp:5.3.2'
+    api group: 'com.squareup.okhttp3', name: 'okhttp', version: '4.12.0'
+    api group: 'tools.jackson.core', name: 'jackson-databind', version: '3.0.3'
+    implementation("org.projectlombok:lombok:1.18.42")
+    annotationProcessor 'org.projectlombok:lombok:1.18.42'
 }

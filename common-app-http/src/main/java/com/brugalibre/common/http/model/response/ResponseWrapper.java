@@ -1,6 +1,7 @@
 package com.brugalibre.common.http.model.response;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The {@link ResponseWrapper} wraps the actual response, read by the {@link ObjectMapper} and adds some generic

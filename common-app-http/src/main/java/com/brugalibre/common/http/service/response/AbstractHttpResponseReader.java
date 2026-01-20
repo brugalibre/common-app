@@ -1,14 +1,13 @@
 package com.brugalibre.common.http.service.response;
 
 import com.brugalibre.common.http.model.response.ResponseWrapper;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
-import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 
@@ -32,7 +31,7 @@ public abstract class AbstractHttpResponseReader<T> implements ResponseReader<T>
       return ResponseWrapper.of(httpResponse, response.code());
    }
 
-   protected T readValue(String bodyAsString, ObjectMapper objectMapper) throws JsonProcessingException {
+   protected T readValue(String bodyAsString, ObjectMapper objectMapper) {
       if (isEmpty(bodyAsString)) {
          return null;
       }
@@ -52,12 +51,12 @@ public abstract class AbstractHttpResponseReader<T> implements ResponseReader<T>
    protected abstract Class<T> getResponseResultClass();
 
    private static ObjectMapper getObjectMapper() {
-      ObjectMapper objectMapper = new ObjectMapper();
-      objectMapper.configure(DeserializationFeature.ACCEPT_EMPTY_STRING_AS_NULL_OBJECT, true);
-      return objectMapper;
+      return JsonMapper.builder()
+              .configure(DeserializationFeature.ACCEPT_EMPTY_STRING_AS_NULL_OBJECT, true)
+              .build();
    }
 
    private static boolean isEmpty(String bodyAsString) {
-      return bodyAsString.trim().length() == 0;
+      return bodyAsString.trim().isEmpty();
    }
 }

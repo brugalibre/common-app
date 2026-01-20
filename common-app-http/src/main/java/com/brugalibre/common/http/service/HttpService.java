@@ -6,9 +6,11 @@ import com.brugalibre.common.http.model.response.ResponseWrapper;
 import com.brugalibre.common.http.service.response.ResponseReader;
 import com.brugalibre.common.http.util.RequestUtil;
 import okhttp3.*;
+import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import static com.brugalibre.common.http.auth.AuthConst.AUTHORIZATION;
@@ -23,6 +25,8 @@ public class HttpService {
 
    private static final Logger LOG = LoggerFactory.getLogger(HttpService.class);
    public static final String APPLICATION_JSON = "application/json";
+   public static final String ACCEPT = "Accept";
+   public static final String CONTENT_TYPE = "Content-Type";
    private final OkHttpClient okHttpClient;
 
    /**
@@ -53,7 +57,7 @@ public class HttpService {
     */
    public <T> ResponseWrapper<T> callRequestAndParse(ResponseReader<T> reader, HttpRequest httpRequest) {
       Request request = buildRequest(httpRequest);
-      return callRequestAndParseInternal(reader, httpRequest.url(), request);
+      return callRequestAndParseInternal(reader, httpRequest.getUrl(), request);
    }
 
    /**
@@ -80,21 +84,43 @@ public class HttpService {
       }
    }
 
-   private static Request buildRequest(HttpRequest httpRequest) {
-      if (httpRequest.httpMethod() == HttpMethod.GET) {
+   Request buildRequest(HttpRequest httpRequest) {
+      if (httpRequest.getHttpMethod() == HttpMethod.GET) {
          return new Request.Builder()
-                 .url(httpRequest.url())
-                 .header(AUTHORIZATION, httpRequest.authorization())
+                 .url(httpRequest.getUrl())
+                 .header(AUTHORIZATION, httpRequest.getAuthorization())
+                 .build();
+      } else if (httpRequest.getHttpMethod() == HttpMethod.POST || httpRequest.getHttpMethod() == HttpMethod.PUT) {
+         return getDefaultRequestBuilder(httpRequest)
+                 .method(httpRequest.getHttpMethod().name(), buildRequestBody(httpRequest))
+                 .build();
+      } else {
+         return getDefaultRequestBuilder(httpRequest).build();
+      }
+   }
+
+   @NotNull
+   private static RequestBody buildRequestBody(HttpRequest httpRequest) {
+      if (httpRequest.getJsonBody() != null) {
+         return RequestBody.create(httpRequest.getJsonBody(), MediaType.parse(APPLICATION_JSON));
+      } else if (httpRequest.getFormBody() != null) {
+         FormBody.Builder formBodyBuilder = new FormBody.Builder();
+         for (Map.Entry<String, String> entry : httpRequest.getFormBody().entrySet()) {
+            formBodyBuilder.add(entry.getKey(), entry.getValue());
+         }
+         return formBodyBuilder
                  .build();
       }
-      RequestBody body = RequestBody.create(httpRequest.jsonBody(), MediaType.parse(APPLICATION_JSON));
+      throw new IllegalStateException("Either json body or formbody must be set!");
+   }
+
+   @NotNull
+   private static Request.Builder getDefaultRequestBuilder(HttpRequest httpRequest) {
       return new Request.Builder()
-              .url(httpRequest.url())
-              .header("Accept", APPLICATION_JSON)
-              .header("Content-Type", APPLICATION_JSON)
-              .header(AUTHORIZATION, httpRequest.authorization())
-              .method(httpRequest.httpMethod().name(), body)
-              .build();
+              .url(httpRequest.getUrl())
+              .header(ACCEPT, httpRequest.getHeaderValueOrDefault(ACCEPT, APPLICATION_JSON))
+              .header(CONTENT_TYPE, httpRequest.getHeaderValueOrDefault(CONTENT_TYPE, APPLICATION_JSON))
+              .header(AUTHORIZATION, httpRequest.getAuthorization());
    }
 
    private OkHttpClient buildOkHttpClient(int timeOut, Interceptor interceptor) {
