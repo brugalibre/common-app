@@ -21,7 +21,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-@RequestMapping("/api/v1/alertmanger/notification")
+@RequestMapping("/api/v1/alertmanager/notification")
 @RestController
 public class AlertManagerController {
 
