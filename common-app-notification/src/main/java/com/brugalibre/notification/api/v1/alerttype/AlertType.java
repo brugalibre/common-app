@@ -15,4 +15,9 @@ public enum AlertType {
     * Defines an alert sent by an e-Mail
     */
    EMAIL,
+
+   /**
+    * Defines an alert sent by a Telegram bot, the receivers are chat ids
+    */
+   TELEGRAM,
 }

@@ -5,6 +5,7 @@ import com.brugalibre.notification.api.v1.service.AlertSendService;
 import com.brugalibre.notification.send.clicksend.service.ClickSendAlertSendServiceImpl;
 import com.brugalibre.notification.send.email.service.EMailSendServiceImpl;
 import com.brugalibre.notification.send.messagebird.service.MessageBirdAlertSendServiceImpl;
+import com.brugalibre.notification.send.telegram.service.TelegramAlertSendServiceImpl;
 
 /**
  * Common api for sending alerts
@@ -21,6 +22,9 @@ public class AlertSendServiceFactory {
          }
          case MESSAGE_BIRD_SMS -> {
             return new MessageBirdAlertSendServiceImpl();
+         }
+         case TELEGRAM -> {
+            return new TelegramAlertSendServiceImpl();
          }
          default -> throw new IllegalArgumentException("No alert send service found for alert type: " + alertType);
       }

@@ -14,6 +14,7 @@ import static java.util.Objects.isNull;
 public class AlertSendConfig implements YmlConfig {
    private SmsSendConfig smsSendConfig;
    private EMailSendConfig eMailSendConfig;
+   private ApiKeyConfig telegramApiKeyConfig;
 
    private List<String> onApplicationErrorReceivers;
    private AlertType onApplicationErrorAlertType;
@@ -22,6 +23,7 @@ public class AlertSendConfig implements YmlConfig {
       this.onApplicationErrorAlertType = AlertType.CLICK_SEND_SMS;
       this.eMailSendConfig = new EMailSendConfig();
       this.smsSendConfig = new SmsSendConfig();
+      this.telegramApiKeyConfig = new ApiKeyConfig(""::toCharArray);
    }
 
    public void seteMailSendConfig(EMailSendConfig eMailSendConfig) {
@@ -61,6 +63,14 @@ public class AlertSendConfig implements YmlConfig {
 
    public void setEMailApiKeyProvider(Supplier<char[]> eMailApiKeyProvider) {
       this.eMailSendConfig.setApiKeyProvider(eMailApiKeyProvider);
+   }
+
+   public void setTelegramApiKeyProvider(Supplier<char[]> telegramApiKeyProvider) {
+      this.telegramApiKeyConfig = new ApiKeyConfig(telegramApiKeyProvider);
+   }
+
+   public Supplier<char[]> getTelegramApiKeyProvider() {
+      return telegramApiKeyConfig.getApiKeyProvider();
    }
 
    public EMailSendConfig getEMailSendConfig() {
