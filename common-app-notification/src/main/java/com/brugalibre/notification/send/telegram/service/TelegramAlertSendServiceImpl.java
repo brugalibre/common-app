@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 /**
  * Sends messages with a Telegram bot, the receivers are the chat ids
@@ -49,12 +50,13 @@ public class TelegramAlertSendServiceImpl implements AlertSendService {
    @Override
    public AlertSendResponse sendAlert(AlertSendConfig alertSendConfig, AlertSendInfos alertSendInfos) throws AlertSendException {
       List<String> messages = TelegramMessageHelper.createMessages(alertSendInfos);
-      LOG.info("Sending {} telegram message(s) to {} receiver(s)", messages.size(), alertSendInfos.receivers().size());
+      String bot = getBot(alertSendInfos);
+      LOG.info("Sending {} telegram message(s) with bot '{}' to {} receiver(s)", messages.size(), bot, alertSendInfos.receivers().size());
       try (Client client = ClientBuilder.newBuilder()
               .connectTimeout(10, TimeUnit.SECONDS)
               .readTimeout(30, TimeUnit.SECONDS)
               .build()) {
-         WebTarget target = createTarget(client, alertSendConfig);
+         WebTarget target = createTarget(client, alertSendConfig, bot);
          for (String receiver : alertSendInfos.receivers()) {
             sendMessages(target, receiver, messages, alertSendInfos.format());
          }
@@ -67,10 +69,19 @@ public class TelegramAlertSendServiceImpl implements AlertSendService {
       }
    }
 
-   private WebTarget createTarget(Client client, AlertSendConfig alertSendConfig) {
-      String token = String.valueOf(alertSendConfig.getTelegramApiKeyProvider().get()).strip();
+   private static String getBot(AlertSendInfos alertSendInfos) {
+      String bot = alertSendInfos.bot();
+      return bot == null || bot.isBlank() ? AlertSendConfig.DEFAULT_TELEGRAM_BOT : bot.strip();
+   }
+
+   private WebTarget createTarget(Client client, AlertSendConfig alertSendConfig, String bot) {
+      // no fallback to the default bot, the message would come from the wrong bot unnoticed
+      Supplier<char[]> tokenProvider = alertSendConfig.getTelegramBotTokenProvider(bot)
+              .orElseThrow(() -> new IllegalStateException("Unknown telegram bot '%s', configured bots: %s"
+                      .formatted(bot, alertSendConfig.telegramBotNames())));
+      String token = String.valueOf(tokenProvider.get()).strip();
       if (token.isEmpty()) {
-         throw new IllegalStateException("No token for the telegram bot configured");
+         throw new IllegalStateException("No token for the telegram bot '%s' configured".formatted(bot));
       }
       // as template, otherwise an invalid token would be part of the error message
       return client.target(telegramUrl)

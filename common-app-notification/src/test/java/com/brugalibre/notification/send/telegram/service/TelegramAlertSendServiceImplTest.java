@@ -92,11 +92,61 @@ class TelegramAlertSendServiceImplTest {
       assertThat(bodies.isEmpty(), is(true));
    }
 
+   @Test
+   void sendAlert_namedBot() throws AlertSendException {
+      AlertSendConfig alertSendConfig = new AlertSendConfig();
+      alertSendConfig.setTelegramApiKeyProvider(TOKEN::toCharArray);
+      alertSendConfig.setTelegramBotTokenProvider("trivy", "456:trivy"::toCharArray);
+
+      send(alertSendConfig, "trivy");
+      send(alertSendConfig, " Trivy ");
+
+      assertThat(paths, is(List.of("/bot456:trivy/sendMessage", "/bot456:trivy/sendMessage")));
+   }
+
+   @Test
+   void sendAlert_withoutBotUsesDefaultBot() throws AlertSendException {
+      AlertSendConfig alertSendConfig = new AlertSendConfig();
+      alertSendConfig.setTelegramApiKeyProvider(TOKEN::toCharArray);
+      alertSendConfig.setTelegramBotTokenProvider("trivy", "456:trivy"::toCharArray);
+
+      send(alertSendConfig, null);
+      send(alertSendConfig, "");
+
+      assertThat(paths, is(List.of("/bot" + TOKEN + "/sendMessage", "/bot" + TOKEN + "/sendMessage")));
+   }
+
+   @Test
+   void sendAlert_unknownBotIsNotReplacedByDefaultBot() {
+      AlertSendConfig alertSendConfig = new AlertSendConfig();
+      alertSendConfig.setTelegramApiKeyProvider(TOKEN::toCharArray);
+      alertSendConfig.setTelegramBotTokenProvider("trivy", "456:trivy"::toCharArray);
+
+      AlertSendException actual = assertThrows(AlertSendException.class, () -> send(alertSendConfig, "wud"));
+
+      assertThat(actual.getMessage(), containsString("Unknown telegram bot 'wud', configured bots: [default, trivy]"));
+      assertThat(bodies.isEmpty(), is(true));
+   }
+
+   @Test
+   void sendAlert_noBotConfigured() {
+      AlertSendException actual = assertThrows(AlertSendException.class, () -> send(new AlertSendConfig(), null));
+
+      assertThat(actual.getMessage(), containsString("Unknown telegram bot 'default', configured bots: []"));
+   }
+
+   private AlertSendResponse send(AlertSendConfig alertSendConfig, String bot) throws AlertSendException {
+      return createService().sendAlert(alertSendConfig, new AlertSendInfos(AlertType.TELEGRAM, "title", "msg", List.of("1"), null, bot));
+   }
+
    private AlertSendResponse send(String token, String msg, MessageFormat format, String... receivers) throws AlertSendException {
       AlertSendConfig alertSendConfig = new AlertSendConfig();
       alertSendConfig.setTelegramApiKeyProvider(token::toCharArray);
-      String url = "http://localhost:" + server.getAddress().getPort();
-      return new TelegramAlertSendServiceImpl(url)
+      return createService()
               .sendAlert(alertSendConfig, new AlertSendInfos(AlertType.TELEGRAM, "title", msg, List.of(receivers), format));
+   }
+
+   private TelegramAlertSendServiceImpl createService() {
+      return new TelegramAlertSendServiceImpl("http://localhost:" + server.getAddress().getPort());
    }
 }
